@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repaso Primer Parcial</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilo personalizado para las animaciones y tipografía Inter */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Fondo gris claro */
+        }
+        .quiz-container {
+            max-width: 600px;
+            margin: 4rem auto; /* Centrar y añadir margen superior */
+            background-color: #ffffff;
+            padding: 2.5rem; /* Aumentar padding */
+            border-radius: 1.5rem; /* Más redondeado */
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); /* Sombra más pronunciada */
+            border: 1px solid #e5e7eb; /* Borde sutil */
+            animation: fadeIn 0.8s ease-out; /* Animación de entrada */
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .option-button {
+            transition: all 0.2s ease-in-out;
+        }
+        .option-button:hover {
+            transform: translateY(-2px); /* Efecto hover sutil */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .option-button.correct {
+            background-color: #d1fae5; /* Verde claro */
+            border-color: #34d399; /* Verde más oscuro */
+            animation: pulseCorrect 0.6s ease-out; /* Animación de pulso para respuesta correcta */
+        }
+        .option-button.incorrect {
+            background-color: #fee2e2; /* Rojo claro */
+            border-color: #ef4444; /* Rojo más oscuro */
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; /* Animación de temblor para respuesta incorrecta */
+        }
+        @keyframes pulseCorrect {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+            70% { transform: scale(1.01); box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+            100% { transform: scale(1); }
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        .result-message {
+            animation: slideInUp 0.5s ease-out; /* Animación para mensajes de resultado */
+        }
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .final-score {
+            animation: bounceIn 0.8s ease-out; /* Animación para el puntaje final */
+        }
+        @keyframes bounceIn {
+            0%, 20%, 40%, 60%, 80%, 100% {
+                transition-timing-function: cubic-bezier(0.215, 0.610, 0.355, 1.000);
+            }
+            0% { opacity: 0; transform: scale3d(.3, .3, .3); }
+            20% { transform: scale3d(1.1, 1.1, 1.1); }
+            40% { transform: scale3d(.9, .9, .9); }
+            60% { opacity: 1; transform: scale3d(1.03, 1.03, 1.03); }
+            80% { transform: scale3d(.97, .97, .97); }
+            100% { opacity: 1; transform: scale3d(1, 1, 1); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div id="quiz-container" class="quiz-container w-full">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-8">Repaso Primer Parcial</h1>
+
+        <div id="question-card" class="bg-blue-50 p-6 rounded-xl mb-6 shadow-inner">
+            <p id="question-text" class="text-xl font-semibold text-gray-700 mb-4"></p>
+            <div id="options-container" class="grid grid-cols-1 gap-4">
+                <!-- Las opciones se inyectarán aquí por JavaScript -->
+            </div>
+        </div>
+
+        <div id="feedback-message" class="text-center text-sm font-medium mt-4 h-6">
+            <!-- Los mensajes de retroalimentación aparecerán aquí -->
+        </div>
+
+        <button id="next-button" class="mt-6 w-full py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 transition-colors duration-200 focus:outline-none focus:ring-4 focus:ring-blue-300 transform hover:scale-105" style="display: none;">
+            Siguiente Pregunta
+        </button>
+
+        <div id="final-score-card" class="bg-green-100 p-8 rounded-xl text-center shadow-lg mt-8" style="display: none;">
+            <p class="text-2xl font-bold text-green-800 mb-4">¡Quiz Completado!</p>
+            <p id="score-text" class="text-4xl font-extrabold text-green-900 final-score"></p>
+            <button id="restart-button" class="mt-6 px-8 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors duration-200 focus:outline-none focus:ring-4 focus:ring-green-300 transform hover:scale-105">
+                Reiniciar Quiz
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Fragmento de texto para las preguntas de Verdadero/Falso.
+        const caseFragment = "Leer el siguiente fragmento y responder:\n\n“Martín y Laura contratan con la empresa ‘Refacciones Hogar S.R.L.’ la renovación completa de su cocina que incluye la instalación de una cocina industrial y la pintura de las paredes. La empresa debe adquirir la cocina industrial de la marca Hornitos (modelo pastelero) o Beta Martín (modelo chef), a elección de la compañía. Martín y Laura, en contraprestación, deben abonarle la suma de USD 2.000, en dos cuotas mensuales de USD 1.000 cada una.”\n\n";
+
+        // Array de objetos que contiene las preguntas del quiz, opciones y la respuesta correcta.
+        const questions = [
+            {
+                question: "¿Cuál de las siguientes opciones NO es un elemento esencial de la obligación?",
+                options: ["Sujetos", "Objeto", "Causa", "Forma"],
+                correct: "Forma",
+                explanation: ""
+            },
+            {
+                question: "En las obligaciones de dar, ¿cuál es la diferencia entre una obligación de dar cosas ciertas y una de género?",
+                options: ["Las obligaciones de dar cosas ciertas se extinguen si la cosa se pierde; las de género, no.", "Las de dar cosas ciertas permiten al deudor entregar una cosa de igual calidad, mientras que las de género no.", "Ambas obligaciones se extinguen por la pérdida de la cosa sin culpa del deudor.", "Las de dar cosas ciertas se refieren a bienes fungibles, mientras que las de género son sobre bienes no fungibles."],
+                correct: "Las obligaciones de dar cosas ciertas se extinguen si la cosa se pierde; las de género, no.",
+                explanation: ""
+            },
+            {
+                question: "En una obligación simplemente mancomunada cualquier acreedor le puede exigir la totalidad de la deuda a cualquier deudor.",
+                options: ["Verdadero", "Falso"],
+                correct: "Falso",
+                explanation: ""
+            },
+            {
+                question: caseFragment + "a. En caso de que el acreedor rehúse injustificadamente el pago, el deudor tiene derecho a no pagar.",
+                options: ["Verdadero", "Falso"],
+                correct: "Falso",
+                explanation: ""
+            },
+            {
+                question: caseFragment + "b. En caso de incumplimiento de Martín y Laura, “Refacciones Hogar S.R.L.” puede trabar un embargo sobre el bien inmueble de su propiedad, lo que implica que no lo pueden vender.",
+                options: ["Verdadero", "Falso"],
+                correct: "Falso",
+                explanation: ""
+            },
+            {
+                question: caseFragment + "c. La obligación de Martín y Laura de pagar los USD 2000 es accesoria de las obligaciones a cargo de “Refacciones Hogar S.R.L.”",
+                options: ["Verdadero", "Falso"],
+                correct: "Falso",
+                explanation: ""
+            },
+            {
+                question: caseFragment + "d. La obligación de adquirir la cocina industrial a cargo de “Refacciones Hogar S.R.L.” es facultativa.",
+                options: ["Verdadero", "Falso"],
+                correct: "Falso",
+                explanation: ""
+            },
+            {
+                question: "¿Cuál de los siguientes NO es un objetivo de los efectos auxiliares de las obligaciones?",
+                options: ["Preservar la solvencia del deudor.", "Facilitar el cumplimiento de la obligación.", "Impedir la extinción de la obligación.", "Proteger el patrimonio del deudor."],
+                correct: "Impedir la extinción de la obligación.",
+                explanation: "Los efectos auxiliares buscan proteger el crédito del acreedor, no evitar la extinción de la obligación en sí misma."
+            },
+            {
+                question: "¿Qué tipo de medida es el embargo preventivo?",
+                options: ["a) Una medida de cumplimiento directo de la obligación.", "b) Una medida de protección del patrimonio del deudor.", "c) Una medida de extinción de la obligación.", "d) Una medida de ejecución forzosa."],
+                correct: "b) Una medida de protección del patrimonio del deudor.",
+                explanation: "El embargo preventivo busca asegurar que los bienes del deudor estén disponibles para responder a la obligación."
+            },
+            {
+                question: "¿Una obligación divisible es aquella que?",
+                options: ["a) Solo puede ser cumplida por una persona", "b) Puede ser cumplida por partes", "c) Se extingue por el pago de una parte", "d) Se transmite a los herederos"],
+                correct: "b) Puede ser cumplida por partes",
+                explanation: ""
+            },
+            {
+                question: "Si un deudor se compromete a no revelar información confidencial, ¿a qué tipo de obligación se refiere?",
+                options: ["a) Obligación de dar", "b) Obligación de hacer", "c) Obligación de no hacer", "d) Obligación indivisible"],
+                correct: "c) Obligación de no hacer",
+                explanation: ""
+            },
+            {
+                question: "Una obligación alternativa se extingue:",
+                options: ["a) Cuando se cumple una de las prestaciones previstas.", "b) Cuando se cumple todas las prestaciones previstas.", "c) Cuando el acreedor elige una de las prestaciones.", "d) Cuando el deudor elige una de las prestaciones."],
+                correct: "a) Cuando se cumple una de las prestaciones previstas.",
+                explanation: ""
+            },
+            {
+                question: "Las obligaciones de resultado se diferencian de las de medios en que:",
+                options: ["a) En las de resultado, el deudor se compromete a un resultado específico.", "b) En las de medios, el deudor solo se compromete a emplear la diligencia necesaria.", "c) a y b son correctas.", "d) Ninguna de las anteriores."],
+                correct: "c) a y b son correctas.",
+                explanation: ""
+            },
+            {
+                question: "¿Cuál de las siguientes opciones describe mejor una obligación sujeta a plazo suspensivo?",
+                options: ["a) Una obligación que depende de un evento futuro e incierto.", "b) Una obligación cuyo cumplimiento se ha fijado para un día cierto.", "c) Una obligación que puede ser cumplida en cualquier momento.", "d) Una obligación que solo puede ser cumplida por el deudor original."],
+                correct: "b) Una obligación cuyo cumplimiento se ha fijado para un día cierto.",
+                explanation: ""
+            }
+        ];
+
+        let currentQuestionIndex = 0; // Índice de la pregunta actual que se muestra.
+        let score = 0; // Puntaje del usuario.
+        // Un array para rastrear si la pregunta actual ya ha tenido un intento incorrecto.
+        let hasAttemptedIncorrectly = [];
+
+        // Referencias a elementos del DOM.
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const nextButton = document.getElementById('next-button');
+        const finalScoreCard = document.getElementById('final-score-card');
+        const scoreText = document.getElementById('score-text');
+        const restartButton = document.getElementById('restart-button');
+        const questionCard = document.getElementById('question-card'); // Tarjeta de la pregunta para aplicar animaciones.
+
+        /**
+         * Muestra la pregunta actual y sus opciones en la interfaz.
+         */
+        function displayQuestion() {
+            // Reiniciar animaciones
+            questionCard.classList.remove('fadeIn'); // Asegurarse de que no haya múltiples animaciones
+            void questionCard.offsetWidth; // Trigger reflow for animation reset
+            questionCard.classList.add('fadeIn');
+
+            // Inicializar el estado de intento para la pregunta actual si no existe
+            if (typeof hasAttemptedIncorrectly[currentQuestionIndex] === 'undefined') {
+                hasAttemptedIncorrectly[currentQuestionIndex] = false;
+            }
+
+            if (currentQuestionIndex < questions.length) {
+                const q = questions[currentQuestionIndex];
+                questionText.textContent = q.question;
+                optionsContainer.innerHTML = ''; // Limpiar opciones anteriores.
+                feedbackMessage.textContent = ''; // Limpiar mensaje de retroalimentación.
+                nextButton.style.display = 'none'; // Ocultar el botón "Siguiente" por defecto.
+
+                q.options.forEach(option => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.classList.add(
+                        'option-button', // Clase base para estilos de botón de opción
+                        'w-full', 'py-3', 'px-4', 'bg-blue-100', 'text-blue-800', 'font-medium',
+                        'rounded-lg', 'text-left', 'hover:bg-blue-200', 'focus:outline-none',
+                        'focus:ring-2', 'focus:ring-blue-300', 'focus:ring-offset-2', 'transition-all',
+                        'duration-200', 'ease-in-out', 'transform', 'hover:scale-105' // Efecto de escala al pasar el ratón
+                    );
+                    button.onclick = () => checkAnswer(option, button); // Asignar el manejador de clic.
+                    optionsContainer.appendChild(button);
+                });
+            } else {
+                showFinalScore(); // Si no hay más preguntas, muestra el puntaje final.
+            }
+        }
+
+        /**
+         * Verifica si la respuesta seleccionada por el usuario es correcta.
+         * @param {string} selectedOption - La opción seleccionada por el usuario.
+         * @param {HTMLElement} clickedButton - El botón de opción que fue clicado.
+         */
+        function checkAnswer(selectedOption, clickedButton) {
+            const q = questions[currentQuestionIndex];
+            const allOptionButtons = optionsContainer.querySelectorAll('.option-button');
+
+            // Deshabilitar todos los botones para evitar múltiples clics
+            allOptionButtons.forEach(button => button.disabled = true);
+
+            if (selectedOption === q.correct) {
+                // Si es la primera vez que la responde correctamente (no ha habido intentos incorrectos previos en esta pregunta)
+                if (!hasAttemptedIncorrectly[currentQuestionIndex]) {
+                    score++; // Sumar 1 punto.
+                }
+               
+                if (q.explanation) { // Mostrar explicación solo si existe
+                    feedbackMessage.innerHTML = `<span class="text-green-700 font-bold result-message">¡Correcto! 🎉</span><br><br><span class="text-gray-700 text-sm font-normal result-message">${q.explanation}</span>`;
+                    feedbackMessage.className = 'text-center mt-4 h-auto'; // Ajustar altura para texto más largo
+                } else {
+                    feedbackMessage.textContent = '¡Correcto! 🎉';
+                    feedbackMessage.className = 'text-center text-green-700 font-bold result-message h-6';
+                }
+               
+                clickedButton.classList.add('correct'); // Añadir clase para estilo de respuesta correcta.
+
+                // Esperar un momento antes de pasar a la siguiente pregunta para ver el feedback y la explicación
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    displayQuestion(); // Cargar la siguiente pregunta.
+                }, q.explanation ? 4000 : 1000); // 4 segundos de espera si hay explicación, 1 segundo si no.
+
+            } else {
+                hasAttemptedIncorrectly[currentQuestionIndex] = true; // Marcar que ha habido un intento incorrecto
+                feedbackMessage.textContent = 'Incorrecto. Intenta de nuevo. 🤔';
+                feedbackMessage.className = 'text-center text-red-700 font-bold result-message h-6'; // Restablecer altura
+                clickedButton.classList.add('incorrect'); // Añadir clase para estilo de respuesta incorrecta.
+
+                // Volver a habilitar los botones después de un breve retraso para que el usuario pueda intentar de nuevo
+                setTimeout(() => {
+                    clickedButton.classList.remove('incorrect');
+                    allOptionButtons.forEach(button => button.disabled = false);
+                    feedbackMessage.textContent = ''; // Limpiar mensaje después del intento incorrecto
+                    feedbackMessage.className = 'text-center text-sm font-medium mt-4 h-6'; // Restablecer clase y altura
+                }, 800); // 0.8 segundos de espera para que la animación de "shake" se complete.
+            }
+        }
+
+        /**
+         * Muestra el puntaje final del quiz y el botón para reiniciarlo.
+         */
+        function showFinalScore() {
+            document.getElementById('question-card').style.display = 'none'; // Ocultar la tarjeta de preguntas.
+            feedbackMessage.style.display = 'none'; // Ocultar el mensaje de retroalimentación.
+            nextButton.style.display = 'none'; // Asegurarse de que el botón "Siguiente" esté oculto.
+
+            finalScoreCard.style.display = 'block'; // Mostrar la tarjeta de puntaje final.
+            scoreText.textContent = `Obtuviste ${score} de ${questions.length} respuestas correctas.`;
+        }
+
+        /**
+         * Reinicia el quiz a su estado inicial.
+         */
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            hasAttemptedIncorrectly = []; // Reiniciar el rastreador de intentos
+            document.getElementById('question-card').style.display = 'block'; // Mostrar la tarjeta de preguntas.
+            feedbackMessage.style.display = 'block'; // Mostrar el mensaje de retroalimentación.
+            finalScoreCard.style.display = 'none'; // Ocultar la tarjeta de puntaje final.
+            displayQuestion(); // Volver a mostrar la primera pregunta.
+        }
+
+        // Asignar el manejador de clic para el botón de reiniciar.
+        restartButton.addEventListener('click', restartQuiz);
+
+        // Iniciar el quiz cuando la ventana haya cargado completamente.
+        window.onload = displayQuestion;
+    </script>
+</body>
+</html>
